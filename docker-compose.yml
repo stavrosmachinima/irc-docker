@@ -1,0 +1,58 @@
+services:
+  unrealircd:
+    build: 
+      context: ./unrealircd
+      dockerfile: Dockerfile
+    container_name: unrealircd
+    ports:
+      - "6667:6667"
+      - "6697:6697"
+    volumes:
+      # Separate config and data volumes
+      - ./data/unrealircd/conf:/home/unrealircd/unrealircd/conf
+      - ./data/unrealircd/logs:/home/unrealircd/unrealircd/logs
+      - ./data/unrealircd/data:/home/unrealircd/unrealircd/data
+    environment:
+      # Map to your host user - change these to match your UID/GID
+      - PUID=1000  # Your host user ID
+      - PGID=1000  # Your host group ID
+    restart: unless-stopped
+    networks:
+      - irc-network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "6667"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  eggdrop:
+    image: arm64v8/eggdrop:latest
+    container_name: eggdrop
+    depends_on:
+      unrealircd:
+        condition: service_healthy
+    volumes:
+      - ./data/eggdrop/conf:/home/eggdrop/eggdrop/conf
+      - ./data/eggdrop/logs:/home/eggdrop/eggdrop/logs  
+      - ./data/eggdrop/scripts:/home/eggdrop/eggdrop/scripts
+    environment:
+      # Match the same user mapping
+      - PUID=1000
+      - PGID=1000
+    restart: unless-stopped
+    networks:
+      - irc-network
+
+networks:
+  irc-network:
+    driver: bridge
+
+volumes:
+  unrealircd_data:
+  eggdrop_data:

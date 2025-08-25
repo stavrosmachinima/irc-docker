@@ -1,0 +1,29 @@
+# Data directories - these contain runtime data and logs
+data/*/logs/
+data/*/data/
+
+# Docker volumes and build cache
+.docker/
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Environment files
+.env
+.env.local
+
+# Private configuration files
+data/eggdrop/conf/eggdrop.conf
+data/unrealircd/conf/unrealircd.conf
