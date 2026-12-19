@@ -26,4 +26,9 @@ Thumbs.db
 
 # Private configuration files
 data/eggdrop/conf/eggdrop.conf
-data/unrealircd/conf/unrealircd.conf
+# UnrealIRCd conf: only our own files are tracked; stock files and TLS keys are
+# copied/generated into the volume at container start
+data/unrealircd/conf/*
+!data/unrealircd/conf/unrealircd.conf.example
+!data/unrealircd/conf/badwords.conf
+!data/unrealircd/conf/ircd.motd

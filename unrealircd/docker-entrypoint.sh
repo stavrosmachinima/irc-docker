@@ -18,29 +18,22 @@ chown -R unrealircd:unrealircd /home/unrealircd/unrealircd/logs /home/unrealircd
 if [ -d "/home/unrealircd/unrealircd/conf" ]; then
     chown -R unrealircd:unrealircd /home/unrealircd/unrealircd/conf
     
-    # Copy system config files if they don't exist in the mounted volume
-    # These are version-specific files that shouldn't be customized
-    SYSTEM_CONFIGS="modules.default.conf modules.optional.conf modules.sources.list operclass.default.conf rpc.modules.default.conf snomasks.default.conf"
-    
-    # We need to copy from a backup location since the mount overwrites the conf directory
-    # First, let's check if we have these files elsewhere in the container
-    BACKUP_CONF_DIR="/tmp/original_conf"
-    
-    echo "Checking for missing system config files..."
-    for config in $SYSTEM_CONFIGS; do
-        if [ ! -f "/home/unrealircd/unrealircd/conf/$config" ]; then
-            # Try to find the file in the container's original installation
-            if [ -f "$BACKUP_CONF_DIR/$config" ]; then
-                echo "Copying system config: $config"
-                cp "$BACKUP_CONF_DIR/$config" "/home/unrealircd/unrealircd/conf/$config"
-                chown unrealircd:unrealircd "/home/unrealircd/unrealircd/conf/$config"
-            else
-                echo "WARNING: System config file $config not found in container backup"
-            fi
-        else
-            echo "System config $config already exists"
-        fi
-    done
+    # The mount hides the image's stock config (help, aliases, modules, ...), so copy in
+    # every stock file the volume lacks; -n never overwrites the user's own files.
+    echo "Copying missing stock config files..."
+    cp -rn /tmp/original_conf/. /home/unrealircd/unrealircd/conf/
+
+    # Each deployment gets its own TLS key, never one shipped in the repo or image.
+    TLS_DIR=/home/unrealircd/unrealircd/conf/tls
+    mkdir -p "$TLS_DIR"
+    if [ ! -f "$TLS_DIR/server.key.pem" ]; then
+        echo "Generating a self-signed TLS certificate..."
+        openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 3650 \
+            -subj "/CN=${IRC_HOSTNAME:-localhost}" \
+            -keyout "$TLS_DIR/server.key.pem" -out "$TLS_DIR/server.cert.pem"
+        chmod 600 "$TLS_DIR/server.key.pem"
+    fi
+    chown -R unrealircd:unrealircd /home/unrealircd/unrealircd/conf
 fi
 
 if [ ! -f "/home/unrealircd/unrealircd/conf/unrealircd.conf" ]; then
