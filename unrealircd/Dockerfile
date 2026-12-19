@@ -66,6 +66,9 @@ RUN echo "=== Running make install ===" && \
     chown -R unrealircd:unrealircd /home/unrealircd/unrealircd && \
     echo "=== Install complete ===" && ls -la /home/unrealircd/unrealircd | sed -n '1,200p'
 
+# Drop the key ./Config generated at build time: the entrypoint makes one per deployment
+RUN rm -f /home/unrealircd/unrealircd/conf/tls/server.*.pem
+
 # Runtime stage
 FROM alpine:3.20
 
